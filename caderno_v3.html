@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Meu Caderno</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #F5F0E8;
+  --paper: #FDFAF4;
+  --ink: #2C2416;
+  --ink-light: #6B5F4E;
+  --ink-faint: #B8AD9E;
+  --accent: #8B4513;
+  --accent-light: #C4813A;
+  --accent-pale: #F0E0CE;
+  --spine: #5C3317;
+  --line: #E8E0D0;
+  --red: #C0392B;
+  --green: #27AE60;
+  --blue: #2471A3;
+  --shadow: rgba(44,36,22,0.15);
+  --cell-border: #D4C8B8;
+  --cell-header: #EDE5D8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #3A2A1A;
+  background-image: radial-gradient(ellipse at 20% 50%, #4A3520 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, #2A1A0A 0%, transparent 60%);
+  min-height: 100vh;
+  font-family: 'Lato', sans-serif;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 30px 10px;
+}
+
+/* ── BOOK ── */
+.book {
+  display: flex;
+  width: 100%;
+  max-width: 1060px;
+  min-height: 720px;
+  border-radius: 4px 12px 12px 4px;
+  box-shadow: -8px 0 20px rgba(0,0,0,0.5), 8px 8px 40px rgba(0,0,0,0.6), inset -2px 0 6px rgba(0,0,0,0.3);
+  overflow: hidden;
+}
+
+.spine {
+  width: 44px; min-width: 44px;
+  background: linear-gradient(to right, #3A1F08, var(--spine) 40%, #7A4525);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 20px 0;
+  position: relative;
+}
+.spine::before {
+  content:''; position:absolute; inset:0;
+  background: repeating-linear-gradient(180deg,transparent 0,transparent 18px,rgba(0,0,0,.15) 18px,rgba(0,0,0,.15) 20px);
+}
+.spine-title {
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  color: #D4A96A; font-family: 'Playfair Display', serif;
+  font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+  opacity: .85; position: relative; z-index: 1;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 230px; min-width: 230px;
+  background: var(--cream);
+  border-right: 1px solid #D4C8B8;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.sidebar-header { padding: 20px 16px 12px; border-bottom: 1px solid var(--line); }
+.sidebar-header h1 { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--ink); margin-bottom: 2px; }
+.sidebar-header p { font-size: 10px; color: var(--ink-faint); letter-spacing: 1px; text-transform: uppercase; }
+
+.new-note-btn {
+  margin: 12px 12px 4px;
+  padding: 9px 14px;
+  background: var(--accent); color: #FFF8F0;
+  border: none; border-radius: 6px;
+  font-family: 'Lato', sans-serif; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: background .2s, transform .1s;
+  display: flex; align-items: center; gap: 6px;
+}
+.new-note-btn:hover { background: var(--accent-light); }
+.new-note-btn:active { transform: scale(.98); }
+
+.search-wrap { padding: 4px 12px 10px; position: relative; }
+.search-wrap input {
+  width: 100%; padding: 7px 10px 7px 28px;
+  border: 1px solid var(--line); border-radius: 20px;
+  background: var(--paper); font-size: 11px; color: var(--ink); outline: none;
+  transition: border-color .2s;
+}
+.search-wrap input:focus { border-color: var(--accent-light); }
+.search-wrap::before { content:'🔍'; position:absolute; left:20px; top:52%; transform:translateY(-50%); font-size:10px; pointer-events:none; }
+
+.notes-list { flex:1; overflow-y:auto; padding: 2px 0; }
+.notes-list::-webkit-scrollbar { width:3px; }
+.notes-list::-webkit-scrollbar-thumb { background:var(--ink-faint); border-radius:2px; }
+
+.note-item {
+  padding: 10px 16px; cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: all .15s; position: relative;
+}
+.note-item:hover { background: var(--accent-pale); border-left-color: var(--accent-light); }
+.note-item.active { background: var(--accent-pale); border-left-color: var(--accent); }
+.note-item-title { font-family:'Playfair Display',serif; font-size:13px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:3px; }
+.note-item-badge { display:inline-block; font-size:9px; padding:1px 5px; border-radius:8px; margin-bottom:3px; font-weight:700; letter-spacing:.3px; }
+.badge-note { background:#E8F0D8; color:#4A7520; }
+.badge-sheet { background:#D8E8F0; color:#1A5276; }
+.badge-mixed { background:#F0E0CE; color:#8B4513; }
+.note-item-preview { font-size:10px; color:var(--ink-light); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:3px; }
+.note-item-date { font-size:9px; color:var(--ink-faint); }
+.note-item-delete {
+  position:absolute; right:6px; top:50%; transform:translateY(-50%);
+  background:none; border:none; color:var(--ink-faint); cursor:pointer;
+  font-size:12px; opacity:0; transition:opacity .15s, color .15s; padding:4px;
+}
+.note-item:hover .note-item-delete { opacity:1; }
+.note-item-delete:hover { color:var(--red); }
+.empty-sidebar { padding:32px 16px; text-align:center; color:var(--ink-faint); font-size:11px; line-height:1.9; }
+
+/* ── PAGE ── */
+.page {
+  flex:1; background: var(--paper);
+  background-image: repeating-linear-gradient(transparent 0,transparent 31px,var(--line) 31px,var(--line) 32px);
+  background-position: 0 60px;
+  display:flex; flex-direction:column; overflow:hidden; position:relative;
+}
+.page::before {
+  content:''; position:absolute; left:60px; top:0; bottom:0; width:1px;
+  background:rgba(192,57,43,.22); z-index:1; pointer-events:none;
+}
+
+/* ── TOOLBAR ── */
+.page-toolbar {
+  display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+  padding: 10px 18px 10px 70px;
+  border-bottom: 2px solid var(--line);
+  background: var(--paper); z-index:2;
+}
+.toolbar-group { display:flex; gap:2px; border-right:1px solid var(--line); padding-right:6px; align-items:center; }
+.toolbar-group:last-child { border-right:none; }
+.tb-btn {
+  width:26px; height:26px; border:none; background:none; border-radius:4px;
+  cursor:pointer; font-size:12px; color:var(--ink-light);
+  display:flex; align-items:center; justify-content:center;
+  transition:background .15s, color .15s;
+  font-family:'Playfair Display',serif; font-weight:700;
+}
+.tb-btn:hover { background:var(--accent-pale); color:var(--accent); }
+.tb-btn.active { background:var(--accent-pale); color:var(--accent); }
+.tb-btn-label { font-size:9px; font-family:'Lato',sans-serif; font-weight:700; white-space:nowrap; }
+
+/* MODE TABS */
+.mode-tabs { display:flex; gap:2px; margin-right:4px; }
+.mode-tab {
+  padding: 4px 10px; border:1px solid var(--line); border-radius:4px;
+  font-size:10px; font-weight:700; cursor:pointer; background:none;
+  color:var(--ink-light); transition:all .15s; letter-spacing:.3px;
+}
+.mode-tab.active { background:var(--accent); color:#FFF8F0; border-color:var(--accent); }
+
+.color-dot { width:14px; height:14px; border-radius:50%; cursor:pointer; border:2px solid transparent; transition:border-color .15s, transform .15s; flex-shrink:0; }
+.color-dot:hover, .color-dot.active { border-color:var(--ink); transform:scale(1.2); }
+
+.save-status { font-size:9px; color:var(--ink-faint); letter-spacing:.5px; white-space:nowrap; margin-left:auto; }
+.save-status.saved { color:var(--green); }
+
+/* ── NOTE EDITOR ── */
+.note-title-input {
+  width:100%; padding:16px 18px 6px 70px;
+  font-family:'Playfair Display',serif; font-size:24px; font-weight:700;
+  color:var(--ink); border:none; background:transparent; outline:none;
+  z-index:2; position:relative;
+}
+.note-title-input::placeholder { color:var(--ink-faint); }
+.note-meta { padding:0 18px 10px 70px; font-size:10px; color:var(--ink-faint); letter-spacing:.4px; z-index:2; position:relative; border-bottom:1px solid var(--line); }
+
+/* ── BLOCKS CONTAINER ── */
+.blocks-container { flex:1; overflow-y:auto; padding:12px 0 32px; z-index:2; position:relative; }
+.blocks-container::-webkit-scrollbar { width:5px; }
+.blocks-container::-webkit-scrollbar-thumb { background:var(--ink-faint); border-radius:3px; }
+
+/* TEXT BLOCK */
+.block { position:relative; margin:0; }
+.block:hover .block-actions { opacity:1; }
+.block-actions {
+  position:absolute; left:4px; top:6px; display:flex; flex-direction:column; gap:2px;
+  opacity:0; transition:opacity .15s; z-index:10;
+}
+.block-action-btn {
+  width:18px; height:18px; border:none; background:var(--accent-pale);
+  border-radius:3px; cursor:pointer; font-size:10px; color:var(--accent);
+  display:flex; align-items:center; justify-content:center;
+}
+.block-action-btn:hover { background:var(--accent); color:#fff; }
+
+.text-block-wrap { padding:0 18px 0 70px; }
+.text-block {
+  width:100%; min-height:32px;
+  font-family:'Lato',sans-serif; font-size:14px; line-height:32px;
+  color:var(--ink); border:none; background:transparent; outline:none;
+  resize:none; overflow:hidden;
+}
+.text-block::placeholder { color:var(--ink-faint); }
+
+/* IMAGE BLOCK */
+.image-block-wrap { padding: 12px 18px 12px 70px; }
+.image-block-drop {
+  border: 2px dashed var(--ink-faint); border-radius:8px;
+  padding:24px; text-align:center; cursor:pointer;
+  transition:border-color .2s, background .2s; color:var(--ink-faint); font-size:12px;
+}
+.image-block-drop:hover, .image-block-drop.drag-over { border-color:var(--accent); background:var(--accent-pale); color:var(--accent); }
+.image-block-drop .drop-icon { font-size:28px; margin-bottom:6px; }
+.image-block-img { max-width:100%; border-radius:6px; display:block; box-shadow:0 2px 10px var(--shadow); cursor:pointer; }
+.image-caption { width:100%; margin-top:6px; font-size:11px; color:var(--ink-faint); text-align:center; border:none; background:transparent; outline:none; font-style:italic; font-family:'Playfair Display',serif; }
+.image-caption::placeholder { color:var(--ink-faint); }
+
+/* ADD BLOCK BAR */
+.add-block-bar { padding:6px 18px 6px 70px; display:flex; gap:6px; flex-wrap:wrap; }
+.add-block-btn {
+  padding:5px 12px; border:1px dashed var(--ink-faint); border-radius:16px;
+  background:none; cursor:pointer; font-size:10px; color:var(--ink-faint);
+  font-family:'Lato',sans-serif; font-weight:700; letter-spacing:.3px;
+  transition:all .15s; display:flex; align-items:center; gap:4px;
+}
+.add-block-btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-pale); }
+
+/* ── SPREADSHEET BLOCK ── */
+.sheet-block-wrap { padding: 12px 18px 12px 70px; overflow-x:auto; }
+.sheet-toolbar { display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap; align-items:center; }
+.sheet-tb-btn {
+  padding:4px 10px; border:1px solid var(--line); border-radius:4px;
+  background:var(--paper); cursor:pointer; font-size:10px; color:var(--ink-light);
+  font-family:'Lato',sans-serif; font-weight:700; transition:all .15s;
+}
+.sheet-tb-btn:hover { background:var(--accent-pale); color:var(--accent); border-color:var(--accent-light); }
+.sheet-formula-bar {
+  flex:1; padding:4px 8px; border:1px solid var(--line); border-radius:4px;
+  font-size:11px; font-family:'Lato',sans-serif; color:var(--ink);
+  background:var(--paper); outline:none; min-width:120px;
+}
+.sheet-formula-bar:focus { border-color:var(--accent-light); }
+.formula-label { font-size:10px; color:var(--ink-faint); letter-spacing:.3px; white-space:nowrap; }
+
+.spreadsheet { border-collapse:collapse; min-width:100%; font-size:12px; }
+.spreadsheet th {
+  background:var(--cell-header); border:1px solid var(--cell-border);
+  padding:4px 6px; text-align:center; font-family:'Lato',sans-serif;
+  font-weight:700; font-size:10px; color:var(--ink-light); letter-spacing:.5px;
+  min-width:80px; position:sticky; top:0; z-index:1; user-select:none;
+}
+.spreadsheet th.row-header { min-width:32px; width:32px; background:var(--cell-header); }
+.spreadsheet td {
+  border:1px solid var(--cell-border); padding:0;
+  position:relative; min-width:80px;
+}
+.spreadsheet td.row-num {
+  background:var(--cell-header); text-align:center;
+  font-size:10px; color:var(--ink-faint); font-weight:700;
+  padding:4px 4px; user-select:none; width:32px;
+}
+.spreadsheet td.selected { outline:2px solid var(--accent); outline-offset:-1px; z-index:2; }
+.cell-input {
+  width:100%; border:none; outline:none; background:transparent;
+  font-family:'Lato',sans-serif; font-size:12px; color:var(--ink);
+  padding:5px 6px; display:block;
+}
+.cell-input.formula { color:var(--blue); }
+.cell-display { padding:5px 6px; min-height:24px; cursor:cell; white-space:nowrap; overflow:hidden; }
+.cell-display.error { color:var(--red); font-size:10px; }
+.cell-display.number { text-align:right; }
+
+/* ── WORD COUNT ── */
+.status-bar {
+  padding:6px 18px 6px 70px; font-size:9px; color:var(--ink-faint);
+  letter-spacing:.4px; border-top:1px solid var(--line); background:var(--paper);
+  z-index:2; position:relative; display:flex; gap:16px;
+}
+
+/* ── EMPTY STATE ── */
+.empty-page {
+  flex:1; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:12px; color:var(--ink-faint); z-index:2; position:relative;
+}
+.empty-page .icon { font-size:56px; opacity:.3; }
+.empty-page h2 { font-family:'Playfair Display',serif; font-size:20px; color:var(--ink-light); font-style:italic; }
+.empty-page p { font-size:12px; text-align:center; max-width:240px; line-height:1.7; }
+
+/* ── MODAL ── */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(30,15,5,.7); z-index:100; align-items:center; justify-content:center; }
+.modal-overlay.open { display:flex; }
+.modal { background:var(--paper); border-radius:12px; padding:28px; max-width:400px; width:90%; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+.modal h3 { font-family:'Playfair Display',serif; font-size:18px; color:var(--ink); margin-bottom:6px; }
+.modal p { font-size:12px; color:var(--ink-light); margin-bottom:20px; line-height:1.6; }
+.modal-btns { display:flex; gap:10px; justify-content:flex-end; }
+.btn-cancel { padding:7px 18px; border:1px solid var(--line); background:none; border-radius:6px; cursor:pointer; font-size:12px; color:var(--ink-light); }
+.btn-confirm { padding:7px 18px; background:var(--red); color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px; font-weight:700; }
+
+/* ── FIREBASE BANNER ── */
+.firebase-banner {
+  background:linear-gradient(135deg,#FFF3E0,#FFE0B2);
+  border-bottom:1px solid #FFB74D;
+  padding:8px 70px;
+  font-size:11px; color:#E65100;
+  display:flex; align-items:center; gap:8px; z-index:3; position:relative;
+}
+.firebase-banner a { color:#BF360C; font-weight:700; cursor:pointer; text-decoration:underline; }
+
+/* ── DRAWING BLOCK ── */
+.drawing-block-wrap { padding: 12px 18px 12px 70px; }
+.drawing-toolbar { display:flex; gap:6px; margin-bottom:8px; align-items:center; flex-wrap:wrap; }
+.draw-tb-btn {
+  padding:4px 10px; border:1px solid var(--line); border-radius:4px;
+  background:var(--paper); cursor:pointer; font-size:10px; color:var(--ink-light);
+  font-family:'Lato',sans-serif; font-weight:700; transition:all .15s;
+}
+.draw-tb-btn:hover, .draw-tb-btn.active { background:var(--accent-pale); color:var(--accent); border-color:var(--accent-light); }
+.draw-size-slider { width:70px; accent-color:var(--accent); }
+.draw-color-row { display:flex; gap:4px; align-items:center; }
+.draw-color-swatch { width:16px; height:16px; border-radius:50%; cursor:pointer; border:2px solid transparent; transition:border-color .15s, transform .15s; }
+.draw-color-swatch.active, .draw-color-swatch:hover { border-color:var(--ink); transform:scale(1.2); }
+.drawing-canvas-wrap {
+  position:relative; border:1px solid var(--cell-border); border-radius:8px;
+  background:#fff; overflow:hidden; touch-action:none; box-shadow:0 2px 8px var(--shadow);
+}
+.drawing-canvas { display:block; width:100%; cursor:crosshair; touch-action:none; }
+.drawing-canvas.eraser-mode { cursor:cell; }
+.canvas-placeholder {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:8px;
+  color:var(--ink-faint); pointer-events:none; font-size:12px;
+}
+.canvas-placeholder .ph-icon { font-size:32px; opacity:.4; }
+.annotate-block-wrap { padding: 12px 18px 12px 70px; }
+.annotate-canvas-wrap { position:relative; border:1px solid var(--cell-border); border-radius:8px; overflow:hidden; touch-action:none; box-shadow:0 2px 8px var(--shadow); }
+.annotate-base-img { display:block; width:100%; pointer-events:none; user-select:none; }
+.annotate-canvas { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; touch-action:none; }
+.hw-recognized { margin-top:8px; padding:8px 12px; background:var(--accent-pale); border-radius:6px; font-size:12px; color:var(--ink); border:1px solid var(--accent-light); display:none; }
+.hw-recognized.show { display:block; }
+.hw-insert-btn { margin-top:6px; padding:5px 12px; background:var(--accent); color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:11px; font-weight:700; }
+
+/* ── RESPONSIVE ── */
+@media (max-width:680px) {
+  body { padding:0; }
+  .book { border-radius:0; flex-direction:column; min-height:100vh; }
+  .spine { width:100%; min-width:unset; height:34px; flex-direction:row; padding:0 12px; }
+  .spine-title { writing-mode:unset; transform:none; }
+  .sidebar { width:100%; min-width:unset; max-height:200px; border-right:none; border-bottom:1px solid #D4C8B8; }
+  .page::before { left:12px; }
+  .note-title-input, .text-block-wrap, .add-block-bar, .image-block-wrap, .sheet-block-wrap, .note-meta, .status-bar, .page-toolbar { padding-left:20px; }
+  .firebase-banner { padding-left:20px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     FIREBASE CONFIG — cole suas credenciais aqui
+     ═══════════════════════════════════════════════════════ -->
+<script type="module">
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyCA4A0p0vOieiY0UGdA8yq4r7ayH2efb08",
+    authDomain: "meu-caderno-9ea8c.firebaseapp.com",
+    projectId: "meu-caderno-9ea8c",
+    storageBucket: "meu-caderno-9ea8c.firebasestorage.app",
+    messagingSenderId: "225097077377",
+    appId: "1:225097077377:web:11a8de93d15b617943b380"
+  };
+
+  window.__FIREBASE_CONFIG = FIREBASE_CONFIG;
+</script>
+
+<div class="book">
+  <div class="spine"><span class="spine-title">Meu Caderno</span></div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h1>Caderno</h1>
+      <p id="note-count">0 notas</p>
+    </div>
+    <button class="new-note-btn" onclick="newNote()"><span>✦</span> Nova nota</button>
+    <div class="search-wrap">
+      <input type="text" id="search-input" placeholder="Buscar…" oninput="filterNotes()">
+    </div>
+    <div class="notes-list" id="notes-list">
+      <div class="empty-sidebar">Nenhuma nota ainda.<br>Clique em <strong>Nova nota</strong>.</div>
+    </div>
+  </div>
+
+  <!-- PAGE -->
+  <div class="page">
+    <div id="firebase-banner" class="firebase-banner" style="display:none">
+      ☁️ Firebase não configurado — salvando localmente. <a onclick="showFirebaseHelp()">Como configurar a sincronização?</a>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div id="empty-page" class="empty-page">
+      <div class="icon">📖</div>
+      <h2>Seu caderno está esperando</h2>
+      <p>Crie uma nova nota ou selecione uma existente para começar.</p>
+    </div>
+
+    <!-- EDITOR -->
+    <div id="editor-area" style="display:none; flex-direction:column; flex:1; overflow:hidden;">
+
+      <div class="page-toolbar">
+        <div class="toolbar-group">
+          <button class="tb-btn" title="Negrito" onclick="fmtText('bold')"><b>B</b></button>
+          <button class="tb-btn" title="Itálico" onclick="fmtText('italic')"><i>I</i></button>
+          <button class="tb-btn" title="Sublinhado" onclick="fmtText('underline')"><u>U</u></button>
+        </div>
+        <div class="toolbar-group" style="gap:5px; align-items:center;">
+          <div class="color-dot active" style="background:#2C2416" data-color="#2C2416" onclick="setTextColor(this)" title="Preto"></div>
+          <div class="color-dot" style="background:#8B4513" data-color="#8B4513" onclick="setTextColor(this)" title="Marrom"></div>
+          <div class="color-dot" style="background:#1A5276" data-color="#1A5276" onclick="setTextColor(this)" title="Azul"></div>
+          <div class="color-dot" style="background:#1E8449" data-color="#1E8449" onclick="setTextColor(this)" title="Verde"></div>
+          <div class="color-dot" style="background:#922B21" data-color="#922B21" onclick="setTextColor(this)" title="Vermelho"></div>
+        </div>
+        <div class="toolbar-group">
+          <button class="tb-btn" onclick="addTextBlock()" title="Adicionar parágrafo">¶</button>
+          <button class="tb-btn" onclick="addImageBlock()" title="Adicionar imagem">🖼</button>
+          <button class="tb-btn" onclick="addSheetBlock()" title="Adicionar planilha">⊞</button>
+          <button class="tb-btn" onclick="addDrawingBlock()" title="Desenho / Escrita à mão (Apple Pencil)">✏️</button>
+          <button class="tb-btn" onclick="addAnnotateBlock()" title="Anotar sobre imagem">🖼✏️</button>
+        </div>
+        <span class="save-status" id="save-status">salvo ✓</span>
+      </div>
+
+      <input class="note-title-input" id="note-title" type="text" placeholder="Título da nota…" oninput="scheduleSave()">
+      <div class="note-meta" id="note-meta"></div>
+
+      <div class="blocks-container" id="blocks-container"></div>
+
+      <div class="add-block-bar">
+        <button class="add-block-btn" onclick="addTextBlock()">+ Texto</button>
+        <button class="add-block-btn" onclick="addImageBlock()">+ Imagem</button>
+        <button class="add-block-btn" onclick="addSheetBlock()">+ Planilha</button>
+        <button class="add-block-btn" onclick="addDrawingBlock()">✏️ Desenho</button>
+        <button class="add-block-btn" onclick="addAnnotateBlock()">🖼✏️ Anotar Imagem</button>
+      </div>
+
+      <div class="status-bar" id="status-bar">
+        <span id="word-count">0 palavras</span>
+        <span id="block-count">0 blocos</span>
+        <span id="sync-info"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal">
+    <h3>Excluir nota?</h3>
+    <p>Esta ação não pode ser desfeita.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-confirm" onclick="confirmDelete()">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIREBASE HELP MODAL -->
+<div class="modal-overlay" id="firebase-modal">
+  <div class="modal">
+    <h3>☁️ Configurar sincronização</h3>
+    <p>
+      Para sincronizar entre dispositivos, abra este arquivo em um editor de texto, localize o trecho <strong>FIREBASE_CONFIG = null</strong> e substitua pelo objeto de configuração do seu projeto Firebase.<br><br>
+      Acesse <strong>firebase.google.com</strong> → seu projeto → Configurações → Seus apps → copie o <em>firebaseConfig</em>.
+    </p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="document.getElementById('firebase-modal').classList.remove('open')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+// ═══════════════════════════════════════════════════════════
+// FIREBASE (opcional)
+// ═══════════════════════════════════════════════════════════
+let db = null;
+let firebaseReady = false;
+
+async function initFirebase() {
+  const cfg = window.__FIREBASE_CONFIG;
+  if (!cfg) { document.getElementById('firebase-banner').style.display='flex'; return; }
+  try {
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+    const { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy } =
+      await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    const app = initializeApp(cfg);
+    db = getFirestore(app);
+    firebaseReady = true;
+    document.getElementById('sync-info').textContent = '☁️ sincronizado';
+
+    const q = query(collection(db, 'notes'), orderBy('updated','desc'));
+    onSnapshot(q, snap => {
+      notes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderList();
+      if (currentId && notes.find(n=>n.id===currentId)) {
+        // remote update — refresh if not actively editing
+        if (!document.hasFocus()) openNote(currentId);
+      }
+    });
+  } catch(e) {
+    console.warn('Firebase init failed:', e);
+    document.getElementById('firebase-banner').style.display='flex';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let notes = JSON.parse(localStorage.getItem('caderno_notes_v2') || '[]');
+let currentId = null;
+let saveTimer = null;
+let deleteTarget = null;
+let filterQuery = '';
+let currentColor = '#2C2416';
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+async function init() {
+  await initFirebase();
+  if (!firebaseReady) renderList();
+  if (notes.length > 0) openNote(notes[0].id);
+}
+
+window.showFirebaseHelp = () => document.getElementById('firebase-modal').classList.add('open');
+
+// ═══════════════════════════════════════════════════════════
+// PERSIST
+// ═══════════════════════════════════════════════════════════
+function saveAll() {
+  localStorage.setItem('caderno_notes_v2', JSON.stringify(notes));
+}
+async function persistNote(note) {
+  saveAll();
+  if (firebaseReady && db) {
+    try {
+      const { doc, setDoc, collection } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      await setDoc(doc(db,'notes',note.id), note);
+      document.getElementById('sync-info').textContent = '☁️ sincronizado';
+    } catch(e) { console.warn('Sync error',e); }
+  }
+}
+async function deleteNoteRemote(id) {
+  if (firebaseReady && db) {
+    try {
+      const { doc, deleteDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      await deleteDoc(doc(db,'notes',id));
+    } catch(e) {}
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER LIST
+// ═══════════════════════════════════════════════════════════
+function renderList() {
+  const list = document.getElementById('notes-list');
+  const count = document.getElementById('note-count');
+  const q = filterQuery.toLowerCase();
+  const filtered = notes.filter(n => {
+    const txt = (n.title||'') + ' ' + extractText(n.blocks||[]);
+    return txt.toLowerCase().includes(q);
+  });
+  count.textContent = `${notes.length} nota${notes.length!==1?'s':''}`;
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-sidebar">${q?'Sem resultados.':'Nenhuma nota ainda.<br>Clique em <strong>Nova nota</strong>.'}</div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(n => {
+    const hasSheet = (n.blocks||[]).some(b=>b.type==='sheet');
+    const hasImg = (n.blocks||[]).some(b=>b.type==='image');
+    const hasText = (n.blocks||[]).some(b=>b.type==='text');
+    let badgeType = 'note', badgeLabel = '📝 Nota';
+    if (hasSheet && !hasText && !hasImg) { badgeType='sheet'; badgeLabel='📊 Planilha'; }
+    else if (hasSheet || hasImg) { badgeType='mixed'; badgeLabel='📋 Misto'; }
+    const preview = extractText(n.blocks||[]).slice(0,50)||'Nota vazia';
+    return `<div class="note-item ${n.id===currentId?'active':''}" onclick="openNote('${n.id}')">
+      <div class="note-item-title">${n.title||'Sem título'}</div>
+      <span class="note-item-badge badge-${badgeType}">${badgeLabel}</span>
+      <div class="note-item-preview">${preview}</div>
+      <div class="note-item-date">${formatDate(n.updated)}</div>
+      <button class="note-item-delete" onclick="askDelete(event,'${n.id}')">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function extractText(blocks) {
+  return (blocks||[]).filter(b=>b.type==='text').map(b=>b.content||'').join(' ');
+}
+
+window.filterNotes = () => { filterQuery = document.getElementById('search-input').value; renderList(); };
+
+// ═══════════════════════════════════════════════════════════
+// NEW / OPEN NOTE
+// ═══════════════════════════════════════════════════════════
+window.newNote = () => {
+  const id = 'note_'+Date.now();
+  const note = { id, title:'', blocks:[ {id:'b'+Date.now(), type:'text', content:''} ], created:Date.now(), updated:Date.now() };
+  notes.unshift(note);
+  saveAll();
+  renderList();
+  openNote(id);
+};
+
+window.openNote = (id) => {
+  currentId = id;
+  const note = notes.find(n=>n.id===id);
+  if (!note) return;
+  document.getElementById('empty-page').style.display = 'none';
+  const ea = document.getElementById('editor-area');
+  ea.style.display = 'flex';
+  document.getElementById('note-title').value = note.title||'';
+  updateMeta(note);
+  renderBlocks(note.blocks||[]);
+  updateStats();
+  renderList();
+  document.getElementById('save-status').textContent = 'salvo ✓';
+  document.getElementById('save-status').className = 'save-status saved';
+};
+
+function updateMeta(note) {
+  document.getElementById('note-meta').textContent =
+    `Criada ${formatDateFull(note.created)} · Atualizada ${formatDateFull(note.updated)}`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// BLOCKS
+// ═══════════════════════════════════════════════════════════
+function renderBlocks(blocks) {
+  const c = document.getElementById('blocks-container');
+  c.innerHTML = '';
+  (blocks||[]).forEach(b => c.appendChild(createBlockEl(b)));
+}
+
+function createBlockEl(b) {
+  const wrap = document.createElement('div');
+  wrap.className = 'block';
+  wrap.dataset.blockId = b.id;
+  if (b.type === 'text') {
+    wrap.innerHTML = `
+      <div class="block-actions">
+        <button class="block-action-btn" onclick="removeBlock('${b.id}')" title="Remover">✕</button>
+        <button class="block-action-btn" onclick="moveBlock('${b.id}',-1)" title="Subir">↑</button>
+        <button class="block-action-btn" onclick="moveBlock('${b.id}',1)" title="Descer">↓</button>
+      </div>
+      <div class="text-block-wrap">
+        <textarea class="text-block" data-bid="${b.id}" rows="1"
+          placeholder="Escreva aqui…"
+          style="color:${b.color||currentColor}"
+          oninput="autoResize(this);onBlockChange('${b.id}','content',this.value)"
+          onkeydown="handleBlockKey(event,'${b.id}')"
+        >${b.content||''}</textarea>
+      </div>`;
+    requestAnimationFrame(() => {
+      const ta = wrap.querySelector('textarea');
+      if (ta) autoResize(ta);
+    });
+  } else if (b.type === 'image') {
+    wrap.innerHTML = buildImageBlockHTML(b);
+  } else if (b.type === 'sheet') {
+    wrap.innerHTML = `
+      <div class="block-actions">
+        <button class="block-action-btn" onclick="removeBlock('${b.id}')" title="Remover">✕</button>
+        <button class="block-action-btn" onclick="moveBlock('${b.id}',-1)" title="Subir">↑</button>
+        <button class="block-action-btn" onclick="moveBlock('${b.id}',1)" title="Descer">↓</button>
+      </div>
+      <div class="sheet-block-wrap" id="sheet-wrap-${b.id}"></div>`;
+    requestAnimationFrame(() => renderSheet(b));
+  } else if (b.type === 'drawing') {
+    wrap.innerHTML = buildDrawingBlockHTML(b);
+    requestAnimationFrame(() => initDrawingCanvas(b));
+  } else if (b.type === 'annotate') {
+    wrap.innerHTML = buildAnnotateBlockHTML(b);
+    requestAnimationFrame(() => initAnnotateCanvas(b));
+  }
+  return wrap;
+}
+
+function buildImageBlockHTML(b) {
+  const bid = b.id;
+  if (b.src) {
+    return `
+      <div class="block-actions">
+        <button class="block-action-btn" onclick="removeBlock('${bid}')" title="Remover">✕</button>
+        <button class="block-action-btn" onclick="moveBlock('${bid}',-1)">↑</button>
+        <button class="block-action-btn" onclick="moveBlock('${bid}',1)">↓</button>
+      </div>
+      <div class="image-block-wrap">
+        <img class="image-block-img" src="${b.src}" onclick="replaceImage('${bid}')" title="Clique para trocar imagem">
+        <input class="image-caption" placeholder="Legenda…" value="${b.caption||''}"
+          oninput="onBlockChange('${bid}','caption',this.value)">
+      </div>`;
+  }
+  return `
+    <div class="block-actions">
+      <button class="block-action-btn" onclick="removeBlock('${bid}')">✕</button>
+      <button class="block-action-btn" onclick="moveBlock('${bid}',-1)">↑</button>
+      <button class="block-action-btn" onclick="moveBlock('${bid}',1)">↓</button>
+    </div>
+    <div class="image-block-wrap">
+      <div class="image-block-drop" id="drop-${bid}"
+        onclick="pickImage('${bid}')"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="handleDrop(event,'${bid}')">
+        <div class="drop-icon">🖼️</div>
+        <div>Clique para escolher uma imagem</div>
+        <div style="font-size:10px;margin-top:4px;">ou arraste e solte aqui</div>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// DRAWING BLOCK (Apple Pencil + mouse/touch)
+// ═══════════════════════════════════════════════════════════
+const DRAW_COLORS = ['#2C2416','#8B4513','#1A5276','#1E8449','#922B21','#7D3C98','#E67E22'];
+const drawStates = {}; // bid -> {tool, color, size, drawing, lastX, lastY}
+
+function buildDrawingBlockHTML(b) {
+  const bid = b.id;
+  const colorSwatches = DRAW_COLORS.map((c,i) =>
+    `<div class="draw-color-swatch ${i===0?'active':''}" style="background:${c}" data-color="${c}" onclick="setDrawColor('${bid}',this)"></div>`
+  ).join('');
+  return `
+    <div class="block-actions">
+      <button class="block-action-btn" onclick="removeBlock('${bid}')">✕</button>
+      <button class="block-action-btn" onclick="moveBlock('${bid}',-1)">↑</button>
+      <button class="block-action-btn" onclick="moveBlock('${bid}',1)">↓</button>
+    </div>
+    <div class="drawing-block-wrap">
+      <div class="drawing-toolbar">
+        <button class="draw-tb-btn active" id="dtool-pen-${bid}" onclick="setDrawTool('${bid}','pen',this)">✒️ Caneta</button>
+        <button class="draw-tb-btn" id="dtool-erase-${bid}" onclick="setDrawTool('${bid}','eraser',this)">⬜ Borracha</button>
+        <button class="draw-tb-btn" onclick="clearDrawing('${bid}')">🗑 Limpar</button>
+        <button class="draw-tb-btn" onclick="saveDrawingAsImage('${bid}')">💾 Salvar</button>
+        <input type="range" class="draw-size-slider" id="dsize-${bid}" min="1" max="30" value="3" oninput="setDrawSize('${bid}',this.value)">
+        <div class="draw-color-row" id="dcolors-${bid}">${colorSwatches}</div>
+      </div>
+      <div class="drawing-canvas-wrap" id="dcwrap-${bid}" style="height:${b.height||300}px">
+        <canvas class="drawing-canvas" id="dcanvas-${bid}"></canvas>
+        <div class="canvas-placeholder" id="dph-${bid}">
+          <div class="ph-icon">✏️</div>
+          <div>Use o Apple Pencil ou o dedo para desenhar</div>
+        </div>
+      </div>
+      ${b.recognizedText ? `<div class="hw-recognized show" id="hwrec-${bid}">
+        <strong>Texto reconhecido:</strong><br>${b.recognizedText}
+        <br><button class="hw-insert-btn" onclick="insertRecognizedText('${bid}')">Inserir como bloco de texto</button>
+      </div>` : `<div class="hw-recognized" id="hwrec-${bid}"></div>`}
+    </div>`;
+}
+
+function initDrawingCanvas(b) {
+  const bid = b.id;
+  const canvas = document.getElementById('dcanvas-'+bid);
+  const wrap = document.getElementById('dcwrap-'+bid);
+  const ph = document.getElementById('dph-'+bid);
+  if (!canvas || !wrap) return;
+
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight || 300;
+  const ctx = canvas.getContext('2d');
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Restore saved image
+  if (b.imgData) {
+    const img = new Image();
+    img.onload = () => ctx.drawImage(img, 0, 0);
+    img.src = b.imgData;
+    ph.style.display = 'none';
+  }
+
+  drawStates[bid] = { tool:'pen', color:'#2C2416', size:3, drawing:false, lastX:0, lastY:0 };
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const src = e.touches ? e.touches[0] : e;
+    return { x:(src.clientX - rect.left)*scaleX, y:(src.clientY - rect.top)*scaleY };
+  }
+
+  function startDraw(e) {
+    // Allow only Pencil (force > 0 means stylus) or mouse — reject finger if pencil-only desired
+    e.preventDefault();
+    const s = drawStates[bid];
+    s.drawing = true;
+    const p = getPos(e);
+    s.lastX = p.x; s.lastY = p.y;
+    ph.style.display = 'none';
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  }
+
+  function draw(e) {
+    e.preventDefault();
+    const s = drawStates[bid];
+    if (!s.drawing) return;
+    const p = getPos(e);
+    const pressure = (e.touches && e.touches[0] && e.touches[0].force) ? e.touches[0].force : 0.5;
+    ctx.lineWidth = s.tool === 'eraser' ? s.size * 4 : s.size * (0.5 + pressure);
+    ctx.strokeStyle = s.tool === 'eraser' ? '#ffffff' : s.color;
+    ctx.globalCompositeOperation = s.tool === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    s.lastX = p.x; s.lastY = p.y;
+  }
+
+  function endDraw(e) {
+    const s = drawStates[bid];
+    if (!s.drawing) return;
+    s.drawing = false;
+    ctx.globalCompositeOperation = 'source-over';
+    // Save to block
+    saveDrawingData(bid, canvas);
+  }
+
+  canvas.addEventListener('mousedown', startDraw);
+  canvas.addEventListener('mousemove', draw);
+  canvas.addEventListener('mouseup', endDraw);
+  canvas.addEventListener('mouseleave', endDraw);
+  canvas.addEventListener('touchstart', startDraw, {passive:false});
+  canvas.addEventListener('touchmove', draw, {passive:false});
+  canvas.addEventListener('touchend', endDraw);
+}
+
+function saveDrawingData(bid, canvas) {
+  const note = notes.find(n=>n.id===currentId);
+  const b = note?.blocks.find(x=>x.id===bid);
+  if (b) {
+    b.imgData = canvas.toDataURL('image/png');
+    scheduleSave();
+  }
+}
+
+window.setDrawTool = (bid, tool, btn) => {
+  drawStates[bid].tool = tool;
+  document.querySelectorAll(`[id^="dtool-"][id$="-${bid}"]`).forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const canvas = document.getElementById('dcanvas-'+bid);
+  if (canvas) canvas.className = 'drawing-canvas' + (tool==='eraser'?' eraser-mode':'');
+};
+
+window.setDrawColor = (bid, el) => {
+  document.querySelectorAll(`#dcolors-${bid} .draw-color-swatch`).forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  if (drawStates[bid]) drawStates[bid].color = el.dataset.color;
+};
+
+window.setDrawSize = (bid, val) => { if (drawStates[bid]) drawStates[bid].size = Number(val); };
+
+window.clearDrawing = (bid) => {
+  const canvas = document.getElementById('dcanvas-'+bid);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  document.getElementById('dph-'+bid).style.display='flex';
+  saveDrawingData(bid, canvas);
+};
+
+window.saveDrawingAsImage = (bid) => {
+  const canvas = document.getElementById('dcanvas-'+bid);
+  if (!canvas) return;
+  const a = document.createElement('a');
+  a.download = 'desenho.png';
+  a.href = canvas.toDataURL();
+  a.click();
+};
+
+window.insertRecognizedText = (bid) => {
+  const note = getNoteOrReturn(); if (!note) return;
+  const b = note.blocks.find(x=>x.id===bid);
+  const text = b?.recognizedText || '';
+  if (!text) return;
+  const newB = { id:'b'+Date.now(), type:'text', content:text, color: currentColor };
+  const idx = note.blocks.findIndex(x=>x.id===bid);
+  note.blocks.splice(idx+1, 0, newB);
+  renderBlocks(note.blocks);
+  scheduleSave();
+};
+
+// ═══════════════════════════════════════════════════════════
+// ANNOTATE BLOCK (draw on top of image)
+// ═══════════════════════════════════════════════════════════
+function buildAnnotateBlockHTML(b) {
+  const bid = b.id;
+  const colorSwatches = DRAW_COLORS.map((c,i) =>
+    `<div class="draw-color-swatch ${i===0?'active':''}" style="background:${c}" data-color="${c}" onclick="setDrawColor('${bid}',this)"></div>`
+  ).join('');
+  if (!b.src) {
+    return `
+      <div class="block-actions">
+        <button class="block-action-btn" onclick="removeBlock('${bid}')">✕</button>
+        <button class="block-action-btn" onclick="moveBlock('${bid}',-1)">↑</button>
+        <button class="block-action-btn" onclick="moveBlock('${bid}',1)">↓</button>
+      </div>
+      <div class="annotate-block-wrap">
+        <div class="image-block-drop" onclick="pickAnnotateImage('${bid}')"
+          ondragover="event.preventDefault();this.classList.add('drag-over')"
+          ondragleave="this.classList.remove('drag-over')"
+          ondrop="handleAnnotateDrop(event,'${bid}')">
+          <div class="drop-icon">🖼️✏️</div>
+          <div>Escolha uma imagem para anotar</div>
+          <div style="font-size:10px;margin-top:4px;">ou arraste e solte aqui</div>
+        </div>
+      </div>`;
+  }
+  return `
+    <div class="block-actions">
+      <button class="block-action-btn" onclick="removeBlock('${bid}')">✕</button>
+      <button class="block-action-btn" onclick="moveBlock('${bid}',-1)">↑</button>
+      <button class="block-action-btn" onclick="moveBlock('${bid}',1)">↓</button>
+    </div>
+    <div class="annotate-block-wrap">
+      <div class="drawing-toolbar">
+        <button class="draw-tb-btn active" id="dtool-pen-${bid}" onclick="setDrawTool('${bid}','pen',this)">✒️ Caneta</button>
+        <button class="draw-tb-btn" id="dtool-erase-${bid}" onclick="setDrawTool('${bid}','eraser',this)">⬜ Borracha</button>
+        <button class="draw-tb-btn" onclick="clearAnnotate('${bid}')">🗑 Limpar anotações</button>
+        <button class="draw-tb-btn" onclick="saveAnnotateAsImage('${bid}')">💾 Salvar</button>
+        <input type="range" class="draw-size-slider" id="dsize-${bid}" min="1" max="20" value="3" oninput="setDrawSize('${bid}',this.value)">
+        <div class="draw-color-row" id="dcolors-${bid}">${colorSwatches}</div>
+      </div>
+      <div class="annotate-canvas-wrap" id="acwrap-${bid}">
+        <img class="annotate-base-img" id="aimg-${bid}" src="${b.src}">
+        <canvas class="annotate-canvas" id="acanvas-${bid}"></canvas>
+      </div>
+      <input class="image-caption" placeholder="Legenda…" value="${b.caption||''}"
+        oninput="onBlockChange('${bid}','caption',this.value)"
+        style="margin-top:6px; display:block; width:100%; border:none; background:transparent; outline:none; text-align:center; font-style:italic; font-family:'Playfair Display',serif; font-size:11px; color:var(--ink-faint);">
+    </div>`;
+}
+
+function initAnnotateCanvas(b) {
+  const bid = b.id;
+  const img = document.getElementById('aimg-'+bid);
+  const canvas = document.getElementById('acanvas-'+bid);
+  if (!canvas || !img) return;
+
+  img.onload = () => {
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (b.annotationData) {
+      const ai = new Image();
+      ai.onload = () => ctx.drawImage(ai, 0, 0);
+      ai.src = b.annotationData;
+    }
+  };
+  if (img.complete) img.onload();
+
+  drawStates[bid] = { tool:'pen', color:'#E74C3C', size:3, drawing:false };
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const src = e.touches ? e.touches[0] : e;
+    return { x:(src.clientX-rect.left)*scaleX, y:(src.clientY-rect.top)*scaleY };
+  }
+
+  const ctx = canvas.getContext('2d');
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  canvas.addEventListener('mousedown', e => { e.preventDefault(); drawStates[bid].drawing=true; const p=getPos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); });
+  canvas.addEventListener('mousemove', e => { if(!drawStates[bid].drawing) return; const s=drawStates[bid]; const p=getPos(e); ctx.lineWidth=s.tool==='eraser'?s.size*4:s.size; ctx.strokeStyle=s.tool==='eraser'?'rgba(0,0,0,1)':''+s.color; ctx.globalCompositeOperation=s.tool==='eraser'?'destination-out':'source-over'; ctx.lineTo(p.x,p.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p.x,p.y); });
+  canvas.addEventListener('mouseup', e => { drawStates[bid].drawing=false; ctx.globalCompositeOperation='source-over'; saveAnnotateData(bid,canvas); });
+  canvas.addEventListener('mouseleave', e => { drawStates[bid].drawing=false; ctx.globalCompositeOperation='source-over'; });
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); drawStates[bid].drawing=true; const p=getPos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); }, {passive:false});
+  canvas.addEventListener('touchmove', e => { e.preventDefault(); if(!drawStates[bid].drawing) return; const s=drawStates[bid]; const p=getPos(e); const pressure=(e.touches[0].force||0.5); ctx.lineWidth=s.tool==='eraser'?s.size*4:s.size*(0.5+pressure); ctx.strokeStyle=s.color; ctx.globalCompositeOperation=s.tool==='eraser'?'destination-out':'source-over'; ctx.lineTo(p.x,p.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p.x,p.y); }, {passive:false});
+  canvas.addEventListener('touchend', e => { drawStates[bid].drawing=false; ctx.globalCompositeOperation='source-over'; saveAnnotateData(bid,canvas); });
+}
+
+function saveAnnotateData(bid, canvas) {
+  const note = notes.find(n=>n.id===currentId);
+  const b = note?.blocks.find(x=>x.id===bid);
+  if (b) { b.annotationData = canvas.toDataURL(); scheduleSave(); }
+}
+
+window.clearAnnotate = (bid) => {
+  const canvas = document.getElementById('acanvas-'+bid);
+  if (!canvas) return;
+  canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  saveAnnotateData(bid, canvas);
+};
+
+window.saveAnnotateAsImage = (bid) => {
+  const img = document.getElementById('aimg-'+bid);
+  const canvas = document.getElementById('acanvas-'+bid);
+  if (!img || !canvas) return;
+  const out = document.createElement('canvas');
+  out.width = canvas.width; out.height = canvas.height;
+  const ctx = out.getContext('2d');
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(canvas, 0, 0);
+  const a = document.createElement('a');
+  a.download = 'anotacao.png';
+  a.href = out.toDataURL();
+  a.click();
+};
+
+window.pickAnnotateImage = (bid) => {
+  const inp = document.createElement('input');
+  inp.type='file'; inp.accept='image/*';
+  inp.onchange = e => { const f=e.target.files[0]; if(f) loadAnnotateImage(f,bid); };
+  inp.click();
+};
+
+window.handleAnnotateDrop = (e, bid) => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) loadAnnotateImage(f, bid);
+};
+
+function loadAnnotateImage(file, bid) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const note = getNoteOrReturn(); if (!note) return;
+    const b = note.blocks.find(x=>x.id===bid);
+    if (b) { b.src=ev.target.result; b.annotationData=''; }
+    const el = document.querySelector(`[data-block-id="${bid}"]`);
+    if (el) { el.innerHTML = buildAnnotateBlockHTML(b); requestAnimationFrame(()=>initAnnotateCanvas(b)); }
+    scheduleSave();
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── ADD BLOCKS ──
+window.addTextBlock = () => {
+  const note = getNoteOrReturn();
+  const b = { id:'b'+Date.now(), type:'text', content:'', color: currentColor };
+  note.blocks.push(b);
+  const c = document.getElementById('blocks-container');
+  const el = createBlockEl(b);
+  c.appendChild(el);
+  requestAnimationFrame(() => { el.querySelector('textarea')?.focus(); });
+  scheduleSave();
+};
+
+window.addImageBlock = () => {
+  const note = getNoteOrReturn();
+  const b = { id:'b'+Date.now(), type:'image', src:'', caption:'' };
+  note.blocks.push(b);
+  const c = document.getElementById('blocks-container');
+  c.appendChild(createBlockEl(b));
+  scheduleSave();
+};
+
+window.addSheetBlock = () => {
+  const note = getNoteOrReturn();
+  const rows=10, cols=5;
+  const data = Array.from({length:rows}, () => Array(cols).fill(''));
+  const headers = ['A','B','C','D','E','F','G','H'].slice(0,cols);
+  const b = { id:'b'+Date.now(), type:'sheet', rows, cols, data, headers };
+  note.blocks.push(b);
+  const c = document.getElementById('blocks-container');
+  const el = createBlockEl(b);
+  c.appendChild(el);
+  scheduleSave();
+};
+
+window.addDrawingBlock = () => {
+  const note = getNoteOrReturn();
+  const b = { id:'b'+Date.now(), type:'drawing', imgData:'', height:300 };
+  note.blocks.push(b);
+  const c = document.getElementById('blocks-container');
+  const el = createBlockEl(b);
+  c.appendChild(el);
+  scheduleSave();
+};
+
+window.addAnnotateBlock = () => {
+  const note = getNoteOrReturn();
+  const b = { id:'b'+Date.now(), type:'annotate', src:'', annotationData:'', caption:'' };
+  note.blocks.push(b);
+  const c = document.getElementById('blocks-container');
+  const el = createBlockEl(b);
+  c.appendChild(el);
+  scheduleSave();
+};
+
+// ── REMOVE / MOVE ──
+window.removeBlock = (bid) => {
+  const note = getNoteOrReturn();
+  note.blocks = note.blocks.filter(b=>b.id!==bid);
+  document.querySelector(`[data-block-id="${bid}"]`)?.remove();
+  scheduleSave(); updateStats();
+};
+
+window.moveBlock = (bid, dir) => {
+  const note = getNoteOrReturn();
+  const idx = note.blocks.findIndex(b=>b.id===bid);
+  if (idx<0) return;
+  const newIdx = idx+dir;
+  if (newIdx<0||newIdx>=note.blocks.length) return;
+  [note.blocks[idx], note.blocks[newIdx]] = [note.blocks[newIdx], note.blocks[idx]];
+  renderBlocks(note.blocks);
+  scheduleSave();
+};
+
+// ── BLOCK CHANGE ──
+window.onBlockChange = (bid, field, val) => {
+  const note = getNoteOrReturn(); if (!note) return;
+  const b = note.blocks.find(x=>x.id===bid);
+  if (b) b[field] = val;
+  scheduleSave(); updateStats();
+};
+
+window.handleBlockKey = (e, bid) => {
+  if (e.key==='Tab') { e.preventDefault(); const ta=e.target; const s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'    '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+4; }
+  if (e.key==='Enter' && e.shiftKey) { e.preventDefault(); addTextBlock(); }
+};
+
+window.autoResize = (ta) => { ta.style.height='auto'; ta.style.height=ta.scrollHeight+'px'; };
+
+// ── IMAGE ──
+window.pickImage = (bid) => {
+  const inp = document.createElement('input');
+  inp.type='file'; inp.accept='image/*';
+  inp.onchange = (e) => { const f=e.target.files[0]; if(f) loadImageFile(f, bid); };
+  inp.click();
+};
+window.replaceImage = (bid) => pickImage(bid);
+
+window.handleDrop = (e, bid) => {
+  e.preventDefault();
+  document.getElementById('drop-'+bid)?.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) loadImageFile(f, bid);
+};
+
+function loadImageFile(file, bid) {
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const src = ev.target.result;
+    const note = getNoteOrReturn(); if (!note) return;
+    const b = note.blocks.find(x=>x.id===bid);
+    if (b) { b.src=src; }
+    // re-render block
+    const el = document.querySelector(`[data-block-id="${bid}"]`);
+    if (el) { el.innerHTML = buildImageBlockHTML(b); }
+    scheduleSave();
+  };
+  reader.readAsDataURL(file);
+}
+
+// ═══════════════════════════════════════════════════════════
+// SPREADSHEET
+// ═══════════════════════════════════════════════════════════
+let selectedCell = { bid:null, r:-1, c:-1 };
+
+function renderSheet(b) {
+  const wrap = document.getElementById('sheet-wrap-'+b.id);
+  if (!wrap) return;
+  const colLetters = b.headers || ['A','B','C','D','E','F','G','H'].slice(0,b.cols);
+
+  wrap.innerHTML = `
+    <div class="sheet-toolbar">
+      <button class="sheet-tb-btn" onclick="sheetAddRow('${b.id}')">+ Linha</button>
+      <button class="sheet-tb-btn" onclick="sheetAddCol('${b.id}')">+ Coluna</button>
+      <button class="sheet-tb-btn" onclick="sheetDelRow('${b.id}')">− Linha</button>
+      <button class="sheet-tb-btn" onclick="sheetDelCol('${b.id}')">− Coluna</button>
+      <span class="formula-label">ƒx</span>
+      <input class="sheet-formula-bar" id="fbar-${b.id}" placeholder="Valor ou =FORMULA" onchange="applyFormulaBar('${b.id}')">
+    </div>
+    <div style="overflow-x:auto">
+      <table class="spreadsheet" id="sheet-${b.id}">
+        <thead><tr>
+          <th class="row-header"></th>
+          ${colLetters.map((h,ci)=>`<th ondblclick="editColHeader('${b.id}',${ci})" title="Duplo clique para renomear">${h}</th>`).join('')}
+        </tr></thead>
+        <tbody>
+          ${b.data.map((row,ri)=>`<tr>
+            <td class="row-num">${ri+1}</td>
+            ${row.map((cell,ci)=>`<td id="cell-${b.id}-${ri}-${ci}" onclick="selectCell('${b.id}',${ri},${ci})" ondblclick="editCell('${b.id}',${ri},${ci})">
+              <div class="cell-display ${typeof evaluateCell(cell,b.data,ri,ci)==='number'?'number':''} ${String(evaluateCell(cell,b.data,ri,ci)).startsWith('#')?'error':''}">${displayCell(cell,b.data,ri,ci)}</div>
+            </td>`).join('')}
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+window.selectCell = (bid, r, c) => {
+  if (selectedCell.bid) {
+    const prev = document.getElementById(`cell-${selectedCell.bid}-${selectedCell.r}-${selectedCell.c}`);
+    prev?.classList.remove('selected');
+  }
+  selectedCell = {bid,r,c};
+  const cell = document.getElementById(`cell-${bid}-${r}-${c}`);
+  cell?.classList.add('selected');
+  const note = notes.find(n=>n.id===currentId);
+  const b = note?.blocks.find(x=>x.id===bid);
+  if (b) {
+    const fbar = document.getElementById('fbar-'+bid);
+    if (fbar) fbar.value = b.data[r][c]||'';
+  }
+};
+
+window.editCell = (bid, r, c) => {
+  const note = notes.find(n=>n.id===currentId);
+  const b = note?.blocks.find(x=>x.id===bid);
+  if (!b) return;
+  const cell = document.getElementById(`cell-${bid}-${r}-${c}`);
+  if (!cell) return;
+  const val = b.data[r][c]||'';
+  cell.innerHTML = `<input class="cell-input ${val.startsWith('=')?'formula':''}"
+    value="${val.replace(/"/g,'&quot;')}"
+    onblur="commitCell('${bid}',${r},${c},this.value)"
+    onkeydown="cellKeyNav(event,'${bid}',${r},${c})"
+    oninput="this.className='cell-input '+(this.value.startsWith('=')?'formula':'')">`;
+  requestAnimationFrame(() => cell.querySelector('input')?.focus());
+};
+
+window.commitCell = (bid, r, c, val) => {
+  const note = notes.find(n=>n.id===currentId);
+  const b = note?.blocks.find(x=>x.id===bid);
+  if (!b) return;
+  b.data[r][c] = val;
+  const cell = document.getElementById(`cell-${bid}-${r}-${c}`);
+  if (cell) {
+    const disp = displayCell(val, b.data, r, c);
+    const isNum = typeof evaluateCell(val,b.data,r,c)==='number';
+    const isErr = String(evaluateCell(val,b.data,r,c)).startsWith('#');
+    cell.innerHTML = `<div class="cell-display ${isNum?'number':''} ${isErr?'error':''}">${disp}</div>`;
+    cell.onclick = () => selectCell(bid,r,c);
+    cell.ondblclick = () => editCell(bid,r,c);
+  }
+  const fbar = document.getElementById('fbar-'+bid);
+  if (fbar && selectedCell.bid===bid && selectedCell.r===r && selectedCell.c===c) fbar.value=val;
+  scheduleSave();
+};
+
+window.applyFormulaBar = (bid) => {
+  const fbar = document.getElementById('fbar-'+bid);
+  if (!fbar || selectedCell.bid!==bid) return;
+  commitCell(bid, selectedCell.r, selectedCell.c, fbar.value);
+};
+
+window.cellKeyNav = (e, bid, r, c) => {
+  const note = notes.find(n=>n.id===currentId);
+  const b = note?.blocks.find(x=>x.id===bid);
+  if (!b) return;
+  if (e.key==='Enter'||e.key==='Tab') {
+    e.preventDefault();
+    commitCell(bid,r,c,e.target.value);
+    const nr = e.key==='Enter'?r+1:r;
+    const nc = e.key==='Tab'?c+1:c;
+    if (nr<b.rows) selectCell(bid,nr,nc<b.cols?nc:c);
+    else if (nc<b.cols) selectCell(bid,r,nc);
+  }
+  if (e.key==='Escape') { commitCell(bid,r,c,b.data[r][c]||''); }
+};
+
+window.editColHeader = (bid, ci) => {
+  const note = notes.find(n=>n.id===currentId);
+  const b = note?.blocks.find(x=>x.id===bid);
+  if (!b) return;
+  const cur = b.headers[ci]||['A','B','C','D','E','F','G','H'][ci]||'';
+  const nv = prompt('Nome da coluna:', cur);
+  if (nv!==null) { b.headers[ci]=nv||cur; renderSheet(b); scheduleSave(); }
+};
+
+window.sheetAddRow = (bid) => {
+  const note = notes.find(n=>n.id===currentId);
+  const b = note?.blocks.find(x=>x.id===bid);
+  if (!b) return;
+  b.data.push(Array(b.cols).fill(''));
+  b.rows++;
+  renderSheet(b); scheduleSave();
+};
+
+window.sheetAddCol = (bid) => {
+  const note = notes.find(n=>n.id===currentId);
+  const b = note?.blocks.find(x=>x.id===bid);
+  if (!b) return;
+  b.data.forEach(r=>r.push(''));
+  b.headers.push(['A','B','C','D','E','F','G','H','I','J'][b.cols]||'?');
+  b.cols++;
+  renderSheet(b); scheduleSave();
+};
+
+window.sheetDelRow = (bid) => {
+  const note = notes.find(n=>n.id===currentId);
+  const b = note?.blocks.find(x=>x.id===bid);
+  if (!b || b.rows<=1) return;
+  b.data.pop(); b.rows--;
+  renderSheet(b); scheduleSave();
+};
+
+window.sheetDelCol = (bid) => {
+  const note = notes.find(n=>n.id===currentId);
+  const b = note?.blocks.find(x=>x.id===bid);
+  if (!b || b.cols<=1) return;
+  b.data.forEach(r=>r.pop()); b.headers.pop(); b.cols--;
+  renderSheet(b); scheduleSave();
+};
+
+// ── FORMULA ENGINE ──
+function evaluateCell(val, data, selfR, selfC) {
+  if (!val || !String(val).startsWith('=')) return isNaN(val)||val===''?val:Number(val);
+  try {
+    const expr = val.slice(1).toUpperCase()
+      .replace(/SUM\(([A-Z])(\d+):([A-Z])(\d+)\)/g, (_,c1,r1,c2,r2) => sumRange(data,c1,r1,c2,r2))
+      .replace(/AVG\(([A-Z])(\d+):([A-Z])(\d+)\)/g, (_,c1,r1,c2,r2) => avgRange(data,c1,r1,c2,r2))
+      .replace(/MAX\(([A-Z])(\d+):([A-Z])(\d+)\)/g, (_,c1,r1,c2,r2) => maxRange(data,c1,r1,c2,r2))
+      .replace(/MIN\(([A-Z])(\d+):([A-Z])(\d+)\)/g, (_,c1,r1,c2,r2) => minRange(data,c1,r1,c2,r2))
+      .replace(/COUNT\(([A-Z])(\d+):([A-Z])(\d+)\)/g, (_,c1,r1,c2,r2) => countRange(data,c1,r1,c2,r2))
+      .replace(/([A-Z])(\d+)/g, (_,col,row) => {
+        const ci=col.charCodeAt(0)-65, ri=parseInt(row)-1;
+        const v = (data[ri]||[])[ci]||0;
+        return isNaN(v)?0:Number(v);
+      });
+    const result = Function('"use strict"; return ('+expr+')')();
+    return typeof result==='number'?Math.round(result*1000000)/1000000:result;
+  } catch(e) { return '#ERRO'; }
+}
+
+function getRange(data,c1,r1,c2,r2) {
+  const vals=[];
+  const ci1=c1.charCodeAt(0)-65, ci2=c2.charCodeAt(0)-65;
+  for (let r=parseInt(r1)-1;r<=parseInt(r2)-1;r++)
+    for (let c=ci1;c<=ci2;c++) { const v=Number((data[r]||[])[c]||0); if(!isNaN(v)) vals.push(v); }
+  return vals;
+}
+function sumRange(d,c1,r1,c2,r2) { return getRange(d,c1,r1,c2,r2).reduce((a,b)=>a+b,0); }
+function avgRange(d,c1,r1,c2,r2) { const v=getRange(d,c1,r1,c2,r2); return v.length?v.reduce((a,b)=>a+b,0)/v.length:0; }
+function maxRange(d,c1,r1,c2,r2) { return Math.max(...getRange(d,c1,r1,c2,r2)); }
+function minRange(d,c1,r1,c2,r2) { return Math.min(...getRange(d,c1,r1,c2,r2)); }
+function countRange(d,c1,r1,c2,r2) { return getRange(d,c1,r1,c2,r2).length; }
+
+function displayCell(val, data, r, c) {
+  const res = evaluateCell(val, data, r, c);
+  if (res===''||res===null||res===undefined) return '';
+  return String(res);
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOOLBAR ACTIONS
+// ═══════════════════════════════════════════════════════════
+window.fmtText = (cmd) => {
+  const ta = document.activeElement;
+  if (ta && ta.classList.contains('text-block')) {
+    const s=ta.selectionStart, e=ta.selectionEnd;
+    if (s===e) return;
+    const sel=ta.value.slice(s,e);
+    const map={bold:'**',italic:'_',underline:'__'};
+    const m=map[cmd]||'';
+    ta.value=ta.value.slice(0,s)+m+sel+m+ta.value.slice(e);
+    ta.selectionStart=s; ta.selectionEnd=e+m.length*2;
+    const bid=ta.dataset.bid;
+    if (bid) onBlockChange(bid,'content',ta.value);
+  }
+};
+
+window.setTextColor = (el) => {
+  document.querySelectorAll('.color-dot').forEach(d=>d.classList.remove('active'));
+  el.classList.add('active');
+  currentColor = el.dataset.color;
+  const ta = document.activeElement;
+  if (ta && ta.classList.contains('text-block')) ta.style.color=currentColor;
+};
+
+// ═══════════════════════════════════════════════════════════
+// SAVE
+// ═══════════════════════════════════════════════════════════
+window.scheduleSave = () => {
+  document.getElementById('save-status').textContent='salvando…';
+  document.getElementById('save-status').className='save-status';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveCurrentNote, 700);
+};
+
+async function saveCurrentNote() {
+  if (!currentId) return;
+  const note = notes.find(n=>n.id===currentId);
+  if (!note) return;
+  note.title = document.getElementById('note-title').value;
+  note.updated = Date.now();
+  // sync blocks from DOM for text blocks
+  document.querySelectorAll('.text-block').forEach(ta => {
+    const bid=ta.dataset.bid;
+    const b=note.blocks.find(x=>x.id===bid);
+    if (b) b.content=ta.value;
+  });
+  notes.sort((a,b)=>b.updated-a.updated);
+  await persistNote(note);
+  renderList();
+  updateMeta(note);
+  document.getElementById('save-status').textContent='salvo ✓';
+  document.getElementById('save-status').className='save-status saved';
+}
+
+window.updateStats = () => {
+  const note = notes.find(n=>n.id===currentId);
+  if (!note) return;
+  const txt = extractText(note.blocks||[]);
+  const words = txt.trim()?txt.trim().split(/\s+/).length:0;
+  document.getElementById('word-count').textContent=`${words} palavra${words!==1?'s':''}`;
+  document.getElementById('block-count').textContent=`${(note.blocks||[]).length} bloco${(note.blocks||[]).length!==1?'s':''}`;
+};
+
+// ═══════════════════════════════════════════════════════════
+// DELETE
+// ═══════════════════════════════════════════════════════════
+window.askDelete = (e, id) => { e.stopPropagation(); deleteTarget=id; document.getElementById('delete-modal').classList.add('open'); };
+window.closeModal = () => { document.getElementById('delete-modal').classList.remove('open'); deleteTarget=null; };
+window.confirmDelete = async () => {
+  await deleteNoteRemote(deleteTarget);
+  notes = notes.filter(n=>n.id!==deleteTarget);
+  if (currentId===deleteTarget) {
+    currentId=null;
+    document.getElementById('editor-area').style.display='none';
+    document.getElementById('empty-page').style.display='flex';
+  }
+  saveAll(); renderList(); closeModal();
+};
+
+// ═══════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════
+function getNoteOrReturn() { return notes.find(n=>n.id===currentId); }
+
+function formatDate(ts) {
+  const d=new Date(ts), now=new Date(), diff=now-d;
+  if (diff<60000) return 'agora';
+  if (diff<3600000) return `${Math.floor(diff/60000)}min atrás`;
+  if (diff<86400000) return `${Math.floor(diff/3600000)}h atrás`;
+  if (diff<604800000) return `${Math.floor(diff/86400000)}d atrás`;
+  return d.toLocaleDateString('pt-BR');
+}
+function formatDateFull(ts) {
+  return new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+// close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if(e.target===m) m.classList.remove('open'); }));
+window.addEventListener('beforeunload', () => saveCurrentNote());
+
+init();
+</script>
+</body>
+</html>
